@@ -74,7 +74,7 @@ scopes. Signify-based nonce signing is a planned enhancement.
 | `semantic_templates` | free | Catalog of supported query templates |
 | `credits_balance` | free | Remaining credit balance |
 | `list_standards` | free | Standards VaaS can validate against |
-| `validate_data` | credits | Validate a payload against a supported standard |
+| `validate_data` | credits | Validate a payload against a supported standard; `standard: "pact"` (version `"3.0.3"`) accepts raw PACT ProductFootprint wire JSON and returns wire-schema, Open Footprint and active-policy verdicts together |
 | `keri_identity` | free | This agent's verified vLEI identity, when KERI mode is configured |
 
 Every tool definition carries `_meta.pricing`:

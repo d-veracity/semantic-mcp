@@ -114,6 +114,9 @@ test('every description opens with a lead sentence', async () => {
       assert.match(tool.description, /^Deprecated:/, 'credits_balance must lead with Deprecated:');
       assert.match(tool.description, /billing_status/, 'credits_balance names its replacement');
       assert.match(tool.description, /0\.9/, 'credits_balance states the removal release');
+    } else if (tool.name === 'compliance_policy_register') {
+      assert.match(tool.description, /^Reads /, 'compliance_policy_register must lead with the read intent');
+      assert.match(tool.description, /no policy is registered/i, 'compliance_policy_register says it registers nothing');
     } else {
       assert.match(tool.description, /^Use this when/, `${tool.name} lacks its lead sentence`);
     }
@@ -151,6 +154,8 @@ test('the commerce-restricted surface keeps titles and leads without price text'
   for (const tool of tools) {
     if (tool.name === 'credits_balance') {
       assert.match(tool.description, /^Deprecated:/);
+    } else if (tool.name === 'compliance_policy_register') {
+      assert.match(tool.description, /^Reads /);
     } else {
       assert.match(tool.description, /^Use this when/, `${tool.name} lacks its lead sentence`);
     }

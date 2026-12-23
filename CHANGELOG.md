@@ -5,6 +5,44 @@ wrapper over the dVeracity REST API and is also mounted by the backend at
 `https://api.dveracity.com/mcp`; a response-shape change is made in the backend
 and documented here because this package is where agents read the contract.
 
+## 0.9.2 — 2026-12-08
+
+### Changed
+- `validate_data`: the canonical PACT path is documented in the tool contract.
+  `standard: "pact"` with `version: "3.0.3"` accepts raw WBCSD PACT
+  ProductFootprint wire JSON — a single object or `{"data":[...]}` — and the
+  backend returns wire-schema, Open Footprint and active-policy verdicts
+  together in one call. The tool description now says so; agents previously
+  had to discover the path by trial.
+
+### Added
+- `validate_data`: `options.asOf` (RFC 3339) overrides the wall clock for
+  deterministic future-date tests (causal-date and reporting-period mandates).
+  The options object is `.strict()`: an unknown option key is a schema error,
+  not a silently ignored parameter.
+
+### Fixed
+- `ofp_validate`: the caveat no longer lists unit coherence under "Not
+  checked". It has run since 0.9.1 (#605); the README table was corrected then
+  but this caveat was missed.
+- `validate_data`: the lead no longer says "non-Open-Footprint standard" —
+  PACT is OFP-aligned and now validated here.
+- `compliance_policy_register`: the lead now states the read intent first — it
+  reads the published release register of one approved policy and registers,
+  creates or approves nothing. The annotations (`readOnlyHint: true`,
+  `idempotentHint: true`, `compliance:read`, a `GET`) were already correct.
+
+Catalogue copy was trimmed to stay inside the directory's 20 KB tools/list
+budget (the options schema, the PACT caveat and the longer register lead spend
+it): the semantic_query example clause, the ofp_model_provenance field list and
+smaller caveat redundancies on the ofp_* tools.
+Titles, price text and the restricted surface are unchanged;
+package copy tests 76/76 and the hosted contract fixture pass.
+
+This publishes nothing. Per PUBLISHING.md the version bump and the vendored
+archive are a reviewed monorepo PR; tagging the mirror and the registry publish
+stay founder-only.
+
 ## 0.9.1 — 2026-11-23
 
 Documentation only. No tool, schema or response shape changed in this package;
