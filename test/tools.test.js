@@ -557,3 +557,33 @@ test('a 422 unresolved unit answers with candidates as data; other statuses stay
   const malformed = await client.callTool({ name: 'ofp_convert', arguments: { value: 1, fromUnit: 'm3', toUnit: 'kW.h' } });
   assert.equal(malformed.isError, true, 'a non-422 failure is still a tool error');
 });
+
+// PACT v3.0.3 wire path (2026-12-08): validate_data forwards the raw footprint
+// and options.asOf verbatim; entityType is optional for standard "pact".
+test('validate_data forwards a PACT wire payload with options.asOf verbatim', async () => {
+  let seen = null;
+  const client = await connected({
+    keriEnabled: () => false,
+    validate: async (payload) => { seen = payload; return { valid: true, standard: 'pact' }; },
+  });
+  const args = {
+    standard: 'pact',
+    version: '3.0.3',
+    data: { id: 'urn:borealis:product-footprint:record-1', specVersion: '3.0.3', pcf: {} },
+    options: { asOf: '2026-12-08T00:00:00Z' },
+  };
+  const res = await client.callTool({ name: 'validate_data', arguments: args });
+  assert.notEqual(res.isError, true);
+  assert.deepEqual(seen, args);
+  assert.deepEqual(JSON.parse(textOf(res)), { valid: true, standard: 'pact' });
+});
+
+test('validate_data rejects an unknown options key on the PACT path', async () => {
+  const client = await connected();
+  const res = await client.callTool({
+    name: 'validate_data',
+    arguments: { standard: 'pact', version: '3.0.3', data: {}, options: { asOf: '2026-12-08T00:00:00Z', wallClock: true } },
+  });
+  assert.equal(res.isError, true);
+  assert.match(textOf(res), /wallClock/);
+});
