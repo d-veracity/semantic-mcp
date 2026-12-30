@@ -8,6 +8,16 @@ and documented here because this package is where agents read the contract.
 ## 0.9.2 — 2026-12-08
 
 ### Changed
+- `ofp_search_entities`: the description now states the modeling fact agents
+  were missing — gases and pollutants (methane/CH4, CO2, N2O) are reference
+  members of `common-entities/emission-component` linked from
+  `emission-statement` and `global-warming-potential`, not separate
+  gas-specific entities.
+- `compliance_policy_register`: `schema_gaps` entries whose field references
+  an `fgas/*` entity carry a `note` naming it as the F-gas analogue
+  (Reg (EU) 2024/573): CH4 quantification is already covered by
+  EmissionComponent + EmissionStatement; only operational workflow entities
+  (LDAR, venting/flaring, inactive-well plans) are missing.
 - `validate_data`: the canonical PACT path is documented in the tool contract.
   `standard: "pact"` with `version: "3.0.3"` accepts raw WBCSD PACT
   ProductFootprint wire JSON — a single object or `{"data":[...]}` — and the
@@ -16,6 +26,19 @@ and documented here because this package is where agents read the contract.
   had to discover the path by trial.
 
 ### Added
+- `ofp_search_entities`: reference-member indexing (backend response shape).
+  Queries match the vendored `referenceMembers.keys` with a gas alias map
+  (methane ↔ CH4, carbon dioxide ↔ CO2, nitrous oxide ↔ N2O, sulfur
+  hexafluoride ↔ SF6). A vocabulary hit adds `matchedReferenceMembers`
+  (`{vocabulary, key, entity, related}`) and surfaces the defining entities in
+  `entities` — `q=methane` no longer answers `total:0`. A zero-hit operational
+  term (LDAR, fugitive, flaring, venting) returns a `hint` separating supported
+  CH4 quantification from the missing workflow entities. The canonical Open
+  Footprint model files are unchanged; this reads the vendored index only.
+- `ofp_models`: `modelingPatterns.pollutantQuantification` — the
+  EmissionStatement → EmissionComponent (keyed by gas, e.g. CH4) join path with
+  EmissionActivity, UnitOfMeasure and GlobalWarmingPotential, derived from the
+  vendored relationships.
 - `validate_data`: `options.asOf` (RFC 3339) overrides the wall clock for
   deterministic future-date tests (causal-date and reporting-period mandates).
   The options object is `.strict()`: an unknown option key is a schema error,
@@ -33,11 +56,12 @@ and documented here because this package is where agents read the contract.
   `idempotentHint: true`, `compliance:read`, a `GET`) were already correct.
 
 Catalogue copy was trimmed to stay inside the directory's 20 KB tools/list
-budget (the options schema, the PACT caveat and the longer register lead spend
-it): the semantic_query example clause, the ofp_model_provenance field list and
-smaller caveat redundancies on the ofp_* tools.
-Titles, price text and the restricted surface are unchanged;
-package copy tests 76/76 and the hosted contract fixture pass.
+budget (the options schema, the PACT caveat, the longer register lead and the
+gas-modeling sentence spend it): the semantic_query example clause, the
+ofp_model_provenance field list, the duplicated billing_status caveat, the
+credits_balance parenthetical and smaller caveat redundancies on the ofp_*
+tools. Titles, price text and the restricted surface are unchanged;
+package copy tests 77/77 and the hosted contract fixture pass.
 
 This publishes nothing. Per PUBLISHING.md the version bump and the vendored
 archive are a reviewed monorepo PR; tagging the mirror and the registry publish

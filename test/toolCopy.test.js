@@ -135,6 +135,17 @@ test('the catalogue stays inside the directory token budget', async () => {
   assert.ok(bytes < 20 * 1024, `tools/list is ${bytes} bytes`);
 });
 
+test('ofp_search_entities states the reference-member modeling of gases', async () => {
+  const tools = await catalogue();
+  const search = tools.find((tool) => tool.name === 'ofp_search_entities');
+  assert.match(search.description, /methane\/CH4/);
+  assert.match(
+    search.description,
+    /reference members of common-entities\/emission-component/
+  );
+  assert.match(search.description, /not as separate gas-specific entities/);
+});
+
 test('metered leads keep their price text on the unrestricted surface', async () => {
   const tools = await catalogue();
   for (const name of METERED_LEADS) {
