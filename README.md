@@ -100,7 +100,7 @@ Reading the model is free; only the check at the end is metered.
 | Tool | Cost | What it does |
 |---|---|---|
 | `ofp_models` | free | The model domains (nine as of openfootprint b60a24e), and which database dialects have published DDL |
-| `ofp_search_entities` | free | Search the canonical entities (262 entries as of b60a24e) by name, description or field |
+| `ofp_search_entities` | free | Search the canonical entities (262 entries as of b60a24e) by name, description, field or reference-member key (gases: methane/CH4, CO2, N2O) |
 | `ofp_entity` | free | One entity in full: fields, types, keys, relationships, physical table |
 | `ofp_sectors` | free | Industry sectors, each with a status |
 | `ofp_sector` | free | One sector, with its reference artifacts |
