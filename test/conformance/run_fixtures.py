@@ -37,12 +37,28 @@ def parts(r):
     return d, s.get("violations", []), s.get("warnings", [])
 
 
+# A failed call is not a clean result. mcp.call() returns a sentinel dict on
+# transport/RPC/tool error; parts() reads those as zero violations, which would
+# otherwise report a total outage as "0 detected, negatives pass". Record every
+# failed call so the gate fails loudly with the server's own error text.
+CALL_ERRORS = []
+
+
+def note_error(r, where):
+    for kind in ("_transport_error", "_rpc_error", "_tool_error", "_raw"):
+        if kind in r:
+            CALL_ERRORS.append({"where": where, "kind": kind,
+                                "detail": str(r[kind])[:300]})
+            return
+
+
 # ---------------------------------------------------------------- fixture 1
 probe = json.loads((F / "01-semantic-error-probe.json").read_text())
 rows, lat = [], []
 for c in probe["cases"]:
     p = dict(probe["base_payload"]); p.update(c["patch"])
     r, el = mcp.validate(probe["entity"], p, domain=probe["domain"])
+    note_error(r, f"probe:{c['id']}")
     lat.append(el)
     d, v, w = parts(r)
     found = [x.get("rule") for x in v] + [x.get("rule") for x in w]
@@ -74,6 +90,7 @@ for ch in chunks:
     for c in ch:
         p[c["supplied_key"]] = "PROBE"
     r, el = mcp.validate("Emission Statement", p, domain="common-entities")
+    note_error(r, "mismapped")
     lat.append(el)
     _, v, w = parts(r)
     for entry in list(v) + list(w):
@@ -128,6 +145,7 @@ val = json.loads((F / "03-valid-payload-corpus.json").read_text())
 vrows = []
 for c in val["cases"]:
     r, el = mcp.validate(c["entity"], c["payload"], domain=c["domain"])
+    note_error(r, f"valid:{c['id']}")
     lat.append(el)
     d, v, w = parts(r)
     vrows.append({"id": c["id"], "name": c["name"], "valid": d.get("valid"),
@@ -148,7 +166,8 @@ if LAT_N > 0:
     base = json.loads((F / "03-valid-payload-corpus.json").read_text())["cases"][1]
     lats = []
     for _ in range(LAT_N):
-        _, el = mcp.validate(base["entity"], base["payload"], domain=base["domain"])
+        r, el = mcp.validate(base["entity"], base["payload"], domain=base["domain"])
+        note_error(r, "latency")
         lats.append(el * 1000)
     lats.sort()
     report["results"]["latency_ms"] = {
@@ -164,11 +183,15 @@ else:
     report["results"]["latency_ms"] = {"n": 0, "skipped": True}
 
 out = pathlib.Path(__file__).parent / "baseline.json"
+report["call_errors"] = CALL_ERRORS
 out.write_text(json.dumps(report, indent=2))
 
 s = report["results"]
 print(f"server under test: {report.get('server')}")
 print(f"model commit     : {report.get('commit')}")
+if CALL_ERRORS:
+    print(f"CALL ERRORS      : {len(CALL_ERRORS)} failed call(s); first: "
+          f"{CALL_ERRORS[0]['kind']} — {CALL_ERRORS[0]['detail']}")
 print(f"error probe   : {s['semantic_error_probe']['detected']}"
       f"/{s['semantic_error_probe']['detectable']} detected  |  "
       f"{s['semantic_error_probe']['negative_tests_pass']}"
@@ -191,6 +214,9 @@ print(f"\nwrote {out}")
 # Regression gate. Tiers that pass today MUST keep passing; everything else is
 # reported but not enforced, so the gaps do not block unrelated work.
 fails = []
+if CALL_ERRORS:
+    fails.append(f"{len(CALL_ERRORS)} validation call(s) failed; first: "
+                 f"{CALL_ERRORS[0]['kind']} — {CALL_ERRORS[0]['detail']}")
 if s["valid_corpus"]["false_positives"]:
     fails.append(f"{s['valid_corpus']['false_positives']} false positive(s) "
                  f"on the valid-payload corpus")
